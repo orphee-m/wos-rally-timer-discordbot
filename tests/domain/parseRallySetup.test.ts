@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { parseRallySetup } from '../../src/domain/parseRallySetup.js';
+
+describe('parseRallySetup', () => {
+  it('parses comma-separated rally setup values', () => {
+    const parsed = parseRallySetup('@Vader, @Yoda, @Luke', '02:15, 02:00, 01:50', '1, 3, 2');
+
+    expect(parsed.rallies).toEqual([
+      { leader: '@Vader', marchSeconds: 135, hitOrder: 1 },
+      { leader: '@Yoda', marchSeconds: 120, hitOrder: 3 },
+      { leader: '@Luke', marchSeconds: 110, hitOrder: 2 },
+    ]);
+  });
+
+  it('rejects mismatched lengths', () => {
+    expect(() => parseRallySetup('@Vader, @Yoda', '02:15', '1, 2')).toThrow(/same number/i);
+  });
+
+  it('rejects invalid time values', () => {
+    expect(() => parseRallySetup('@Vader', '2:15', '1')).toThrow(/expected mm:ss/i);
+    expect(() => parseRallySetup('@Vader', '02:99', '1')).toThrow(/seconds must be below 60/i);
+  });
+
+  it('rejects duplicate or incomplete order sequences', () => {
+    expect(() => parseRallySetup('@Vader, @Yoda', '02:15, 02:00', '1, 1')).toThrow(/unique sequence/i);
+    expect(() => parseRallySetup('@Vader, @Yoda', '02:15, 02:00', '1, 3')).toThrow(/unique sequence/i);
+  });
+});
