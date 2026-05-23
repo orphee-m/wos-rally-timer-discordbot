@@ -10,6 +10,18 @@ describe('parseRallySetup', () => {
       { leader: '@Yoda', marchSeconds: 120, hitOrder: 3 },
       { leader: '@Luke', marchSeconds: 110, hitOrder: 2 },
     ]);
+    expect(parsed.anchorOverheadSeconds).toBe(10);
+    expect(parsed.soundProfile).toBe('pulse');
+  });
+
+  it('accepts optional anchor overhead and sound profile values', () => {
+    const parsed = parseRallySetup('@Vader', '02:15', '1', {
+      anchorOverheadSeconds: 18,
+      soundProfile: 'alarm',
+    });
+
+    expect(parsed.anchorOverheadSeconds).toBe(18);
+    expect(parsed.soundProfile).toBe('alarm');
   });
 
   it('rejects mismatched lengths', () => {
@@ -24,5 +36,9 @@ describe('parseRallySetup', () => {
   it('rejects duplicate or incomplete order sequences', () => {
     expect(() => parseRallySetup('@Vader, @Yoda', '02:15, 02:00', '1, 1')).toThrow(/unique sequence/i);
     expect(() => parseRallySetup('@Vader, @Yoda', '02:15, 02:00', '1, 3')).toThrow(/unique sequence/i);
+  });
+
+  it('rejects negative anchor overhead values', () => {
+    expect(() => parseRallySetup('@Vader', '02:15', '1', { anchorOverheadSeconds: -1 })).toThrow(/anchor overhead/i);
   });
 });

@@ -24,8 +24,11 @@ export async function handleRallyStart(
 
   try {
     await interaction.deferReply();
-    await voiceManager.start(interaction.guild!, voiceChannel, session.plan);
-    await interaction.editReply(`Master clock started in ${voiceChannel.toString()}. Earliest launch anchor: T-${session.plan.anchorSeconds}s.`);
+    const notifyChannel = interaction.channel?.isSendable() ? interaction.channel : undefined;
+    await voiceManager.start(interaction.guild!, voiceChannel, session.plan, notifyChannel);
+    await interaction.editReply(
+      `Master clock started in ${voiceChannel.toString()}. Earliest launch anchor: T-${session.plan.anchorSeconds}s (includes ${session.plan.anchorOverheadSeconds}s overhead). Sound profile: ${session.plan.soundProfile}.`,
+    );
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to start the rally master clock.';
     if (interaction.deferred || interaction.replied) {

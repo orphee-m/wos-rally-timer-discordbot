@@ -3,6 +3,7 @@ import {
   DEFAULT_TONE_AMPLITUDE,
   SAMPLE_RATE,
 } from '../config/audio.js';
+import type { SoundProfile } from '../domain/rallyTypes.js';
 
 function applyFade(sampleIndex: number, sampleCount: number): number {
   const fadeSamples = Math.min(240, Math.floor(sampleCount / 6));
@@ -18,11 +19,55 @@ function applyFade(sampleIndex: number, sampleCount: number): number {
   return 1;
 }
 
+function clampSample(value: number): number {
+  return Math.max(-1, Math.min(1, value));
+}
+
+function createPulseWave(time: number, frequency: number): number {
+  const gate = Math.sin(2 * Math.PI * 8 * time) > -0.2 ? 1 : 0.2;
+  const base = Math.sin(2 * Math.PI * frequency * time);
+  const harmonic = Math.sin(2 * Math.PI * frequency * 2 * time) * 0.45;
+  return (base + harmonic) * gate;
+}
+
+function createAlarmWave(time: number, frequency: number): number {
+  const sweep = 1 + 0.035 * Math.sin(2 * Math.PI * 5 * time);
+  const primary = Math.sin(2 * Math.PI * frequency * sweep * time);
+  const upper = Math.sin(2 * Math.PI * frequency * 1.5 * time) * 0.4;
+  const tremolo = 0.72 + 0.28 * Math.sin(2 * Math.PI * 6 * time);
+  return (primary + upper) * tremolo;
+}
+
+function createBellWave(time: number, frequency: number, durationMs: number): number {
+  const decay = Math.exp(-3.4 * time / Math.max(durationMs / 1000, 0.001));
+  const primary = Math.sin(2 * Math.PI * frequency * time);
+  const second = Math.sin(2 * Math.PI * frequency * 2.42 * time) * 0.55;
+  const third = Math.sin(2 * Math.PI * frequency * 3.76 * time) * 0.3;
+  return (primary + second + third) * decay;
+}
+
+function createProfileWave(profile: SoundProfile, time: number, frequency: number, durationMs: number): number {
+  switch (profile) {
+    case 'alarm':
+      return createAlarmWave(time, frequency);
+    case 'bell':
+      return createBellWave(time, frequency, durationMs);
+    case 'pulse':
+    default:
+      return createPulseWave(time, frequency);
+  }
+}
+
 export class ToneGenerator {
   private readonly cache = new Map<string, Int16Array>();
 
-  createTone(frequency: number, durationMs: number, amplitude = DEFAULT_TONE_AMPLITUDE): Int16Array {
-    const key = `${frequency}:${durationMs}:${amplitude}`;
+  createTone(
+    frequency: number,
+    durationMs: number,
+    amplitude = DEFAULT_TONE_AMPLITUDE,
+    profile: SoundProfile = 'pulse',
+  ): Int16Array {
+    const key = `${profile}:${frequency}:${durationMs}:${amplitude}`;
     const existing = this.cache.get(key);
 
     if (existing) {
@@ -35,8 +80,8 @@ export class ToneGenerator {
     for (let index = 0; index < monoSamples; index += 1) {
       const time = index / SAMPLE_RATE;
       const envelope = applyFade(index, monoSamples);
-      const value = Math.sin(2 * Math.PI * frequency * time) * amplitude * envelope;
-      const sample = Math.max(-1, Math.min(1, value));
+      const value = createProfileWave(profile, time, frequency, durationMs) * amplitude * envelope;
+      const sample = clampSample(value);
       const int16 = Math.round(sample * 32767);
       const base = index * CHANNEL_COUNT;
 

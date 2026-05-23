@@ -24,4 +24,16 @@ describe('GuildSessionStore', () => {
     const store = new GuildSessionStore();
     expect(() => store.start('guild-2', 'voice-2')).toThrow(/no rally session configured/i);
   });
+
+  it('clears the stored setup on reset', () => {
+    const store = new GuildSessionStore();
+    const plan = buildRallyPlan(parseRallySetup('@Vader', '02:15', '1'));
+
+    store.configure('guild-3', plan);
+    const reset = store.reset('guild-3');
+
+    expect(reset.status).toBe('idle');
+    expect(reset.plan).toBeUndefined();
+    expect(store.get('guild-3').plan).toBeUndefined();
+  });
 });

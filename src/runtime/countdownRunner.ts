@@ -1,6 +1,8 @@
 import { performance } from 'node:perf_hooks';
 import {
+  LAUNCH_TONE_AMPLITUDE,
   LAUNCH_TONE_DURATION_MS,
+  PREP_TONE_AMPLITUDE,
   PREP_TICK_DURATION_MS,
   PREP_TICK_FREQUENCY,
   SLOT_FREQUENCIES,
@@ -27,11 +29,21 @@ export class CountdownRunner {
     toneGenerator: ToneGenerator,
     private readonly onComplete: () => void,
   ) {
-    const prepTone = toneGenerator.createTone(PREP_TICK_FREQUENCY, PREP_TICK_DURATION_MS, 0.12);
+    const prepTone = toneGenerator.createTone(
+      PREP_TICK_FREQUENCY,
+      PREP_TICK_DURATION_MS,
+      PREP_TONE_AMPLITUDE,
+      plan.soundProfile,
+    );
 
     this.cues = plan.rallies.flatMap((rally) => {
       const launchFrequency = SLOT_FREQUENCIES[rally.slotIndex] ?? SLOT_FREQUENCIES[SLOT_FREQUENCIES.length - 1];
-      const launchTone = toneGenerator.createTone(launchFrequency, LAUNCH_TONE_DURATION_MS);
+      const launchTone = toneGenerator.createTone(
+        launchFrequency,
+        LAUNCH_TONE_DURATION_MS,
+        LAUNCH_TONE_AMPLITUDE,
+        plan.soundProfile,
+      );
       const events: ScheduledCue[] = [
         {
           timeSeconds: rally.launchAtSecondsFromStart,

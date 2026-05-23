@@ -1,4 +1,8 @@
-import type { ParsedRallySetup, RallyInput } from './rallyTypes.js';
+import {
+  DEFAULT_ANCHOR_OVERHEAD_SECONDS,
+  DEFAULT_SOUND_PROFILE,
+} from './rallyTypes.js';
+import type { ParsedRallySetup, RallyInput, SoundProfile } from './rallyTypes.js';
 
 const TIME_PATTERN = /^(\d{2}):(\d{2})$/;
 
@@ -75,13 +79,30 @@ function validateOrder(order: number[]): void {
   }
 }
 
-export function parseRallySetup(leadersInput: string, timesInput: string, orderInput: string): ParsedRallySetup {
+function validateAnchorOverhead(anchorOverheadSeconds: number): void {
+  if (!Number.isInteger(anchorOverheadSeconds) || anchorOverheadSeconds < 0) {
+    throw new Error('anchor overhead must be a whole number of seconds greater than or equal to 0.');
+  }
+}
+
+export function parseRallySetup(
+  leadersInput: string,
+  timesInput: string,
+  orderInput: string,
+  options?: {
+    anchorOverheadSeconds?: number;
+    soundProfile?: SoundProfile;
+  },
+): ParsedRallySetup {
   const leaders = parseLeaderList(leadersInput);
   const times = parseTimes(timesInput);
   const order = parseOrder(orderInput);
+  const anchorOverheadSeconds = options?.anchorOverheadSeconds ?? DEFAULT_ANCHOR_OVERHEAD_SECONDS;
+  const soundProfile = options?.soundProfile ?? DEFAULT_SOUND_PROFILE;
 
   validateLengths(leaders, times, order);
   validateOrder(order);
+  validateAnchorOverhead(anchorOverheadSeconds);
 
   const rallies: RallyInput[] = leaders.map((leader, index) => ({
     leader,
@@ -89,5 +110,9 @@ export function parseRallySetup(leadersInput: string, timesInput: string, orderI
     hitOrder: order[index],
   }));
 
-  return { rallies };
+  return {
+    rallies,
+    anchorOverheadSeconds,
+    soundProfile,
+  };
 }

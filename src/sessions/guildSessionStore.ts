@@ -64,4 +64,14 @@ export class GuildSessionStore {
     this.sessions.set(guildId, updated);
     return updated;
   }
+
+  reset(guildId: string): GuildSession {
+    const updated: GuildSession = {
+      guildId,
+      status: 'idle',
+    };
+
+    this.sessions.set(guildId, updated);
+    return updated;
+  }
 }

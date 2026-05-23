@@ -17,7 +17,7 @@ export function buildRallyPlan(input: ParsedRallySetup): RallyPlan {
   });
 
   const minimumLaunchOffset = Math.min(...resolved.map((rally) => rally.launchOffsetSeconds));
-  const anchorSeconds = Math.abs(minimumLaunchOffset);
+  const anchorSeconds = Math.abs(minimumLaunchOffset) + input.anchorOverheadSeconds;
 
   const rallies = resolved
     .map((rally) => ({
@@ -30,6 +30,8 @@ export function buildRallyPlan(input: ParsedRallySetup): RallyPlan {
 
   return {
     anchorSeconds,
+    anchorOverheadSeconds: input.anchorOverheadSeconds,
+    soundProfile: input.soundProfile,
     totalDurationSeconds,
     rallies,
   };
