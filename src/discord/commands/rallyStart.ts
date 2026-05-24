@@ -1,36 +1,7 @@
 import type { ChatInputCommandInteraction, GuildMember } from 'discord.js';
+import { formatLaunchInstructions, getCountdownSummary } from '../formatters.js';
 import { GuildSessionStore } from '../../sessions/guildSessionStore.js';
 import { VoiceManager } from '../../voice/voiceManager.js';
-
-function getCountdownSummary(rawCountdownStartCount: number, spokenCountdownStartCount: number, spokenCountdownClipStart: number): string[] {
-  const lines = [`Real launch count range: ${rawCountdownStartCount} to 0.`];
-
-  if (spokenCountdownClipStart !== spokenCountdownStartCount) {
-    lines.push(`Voice countdown will use ${spokenCountdownClipStart} to 0.`);
-    return lines;
-  }
-
-  if (spokenCountdownStartCount !== rawCountdownStartCount) {
-    lines.push(`Voice countdown will use ${spokenCountdownStartCount} to 0.`);
-  }
-
-  return lines;
-}
-
-function formatLaunchInstructions(plan: NonNullable<ReturnType<GuildSessionStore['get']>['plan']>): string {
-  const launchLines = plan.rallies.map((rally) => `${rally.leader}: open at count ${rally.openAtCount}`);
-
-  return [
-    'Rally launch counts:',
-    ...launchLines,
-    '',
-    ...getCountdownSummary(
-      plan.rawCountdownStartCount,
-      plan.spokenCountdownStartCount,
-      plan.spokenCountdownClipStart,
-    ),
-  ].join('\n');
-}
 
 export async function handleRallyStart(
   interaction: ChatInputCommandInteraction,

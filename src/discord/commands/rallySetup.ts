@@ -2,15 +2,7 @@ import { EmbedBuilder, type ChatInputCommandInteraction } from 'discord.js';
 import { buildRallyPlan } from '../../domain/buildRallyPlan.js';
 import { parseRallySetup } from '../../domain/parseRallySetup.js';
 import { GuildSessionStore } from '../../sessions/guildSessionStore.js';
-import { formatDuration } from '../formatters.js';
-
-function getSpokenCountdownLine(rawCountdownStartCount: number, spokenCountdownStartCount: number): string {
-  if (rawCountdownStartCount === spokenCountdownStartCount) {
-    return `Spoken countdown starts at ${spokenCountdownStartCount}.`;
-  }
-
-  return `Spoken countdown starts at ${spokenCountdownStartCount} (real launch spread: ${rawCountdownStartCount}).`;
-}
+import { formatDuration, formatLaunchInstructions } from '../formatters.js';
 
 export async function handleRallySetup(
   interaction: ChatInputCommandInteraction,
@@ -34,7 +26,8 @@ export async function handleRallySetup(
       .setColor(0x2ecc71)
       .setTitle('RALLY SEQUENCE INITIALIZED & VERIFIED')
       .setDescription([
-        getSpokenCountdownLine(plan.rawCountdownStartCount, plan.spokenCountdownStartCount),
+        formatLaunchInstructions(plan),
+        '',
         'Launch counts will be posted again when you use /rally-start.',
         '',
         'Target Impact Order Structure:',
