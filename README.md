@@ -2,19 +2,19 @@
 
 Discord Rally Timer is a specialized Discord bot for coordinating tightly timed Whiteout Survival rally launches. It is built around a relative countdown model: you enter each leader's in-game march duration and desired hit order, and the bot computes when each leader must launch so impacts land one second apart.
 
-The current implementation is a TypeScript Discord bot using `discord.js` and `@discordjs/voice`. It supports slash-command setup, voice-channel countdown playback, continuous audio streaming, overlapping launch tones, and stop/reset controls.
+The current implementation is a TypeScript Discord bot using `discord.js` and `@discordjs/voice`. It supports slash-command setup, per-leader launch-count messaging, bundled spoken countdown playback in voice, continuous audio streaming, and stop/reset controls.
 
 ## Current MVP Scope
 
 Implemented now:
 
 - `/rally-setup` to parse and validate rally leaders, march times, and hit order
-- `/rally-start` to join the coordinator's voice channel and start the master clock
+- `/rally-start` to join the coordinator's voice channel, post each leader's launch count, and start the spoken countdown
 - `/rally-stop` to stop the current run and optionally clear the stored setup
 - Per-guild in-memory session state
 - Relative T-minus schedule calculation
 - Continuous PCM voice stream to reduce Discord audio clipping on first cue
-- Overlapping synthesized tones so one launch cue does not cut off another
+- Bundled WAV countdown clips for spoken `10..0` through `40..0`
 
 Not implemented yet:
 
@@ -32,7 +32,7 @@ For each rally:
 - `landingOffsetSeconds` is the desired impact gap from the first hit
 - `launchOffsetSeconds = landingOffsetSeconds - marchSeconds`
 
-The bot finds the earliest required launch among all rallies and uses that as the shared countdown anchor. Every other launch time is shifted relative to that anchor so the voice countdown can be run from a single master start.
+The bot computes each rally's launch point relative to the latest required launch, then publishes a launch count for each leader. Voice playback uses a bundled spoken countdown clip chosen from a fixed set.
 
 Example:
 
@@ -40,7 +40,7 @@ Example:
 - Hit #2: leader B, march `01:50`
 - Hit #3: leader C, march `02:00`
 
-The bot computes the exact launch moment for each leader and then plays prep ticks and slot-specific tones inside voice chat at the right moments.
+The bot computes the exact launch count for each leader, posts those counts into chat on `/rally-start`, and then plays a spoken countdown clip in voice chat.
 
 ## Requirements
 
@@ -146,9 +146,6 @@ Arguments:
 - `leaders`: comma-separated labels for each rally leader
 - `times`: comma-separated march durations in strict `MM:SS` format
 - `order`: comma-separated integer sequence that defines hit order
-- `anchor-overhead`: optional extra seconds added before the earliest required launch, defaults to `10`
-- `sound-profile`: optional cue style, one of `pulse`, `alarm`, or `bell`
-
 Example:
 
 ```text
@@ -156,8 +153,6 @@ Example:
 leaders: @Vader, @Yoda, @Luke
 times: 02:15, 02:00, 01:50
 order: 1, 3, 2
-anchor-overhead: 10
-sound-profile: pulse
 ```
 
 How to interpret `order`:
@@ -179,7 +174,7 @@ Validation rules:
 Successful output:
 
 - The bot stores the plan in memory for the current guild
-- The bot replies with an embed showing impact order, configured anchor overhead, selected sound profile, and each rally's in-game march time
+- The bot replies with an embed showing impact order, each rally's in-game march time, and the spoken countdown start that will be used in voice
 
 ### `/rally-start`
 
@@ -190,8 +185,9 @@ Behavior:
 - Requires an existing setup from `/rally-setup`
 - Requires the user who runs the command to already be in a voice channel
 - Bot joins that voice channel
-- Bot starts a continuous voice stream and schedules louder prep cues and launch tones
-- Bot replies with the earliest launch anchor as `T-x`, including configured overhead and active sound profile
+- Bot posts each leader's `open at count N` instruction in the text channel
+- Bot starts a continuous voice stream and plays one bundled spoken countdown clip
+- Bot replies with the real launch count range and the spoken countdown range when they differ
 
 Failure cases:
 
@@ -241,38 +237,27 @@ Possible responses:
 3. Run `/rally-setup` with all leaders, march times, and desired hit order.
 4. Review the embed to confirm the impact sequence is correct.
 5. Run `/rally-start` from the same guild while you are still in voice.
-6. Listen for the selected prep and launch cue profile.
+6. Listen for the spoken countdown and match launches to the posted counts.
 7. If you need to cancel without losing the plan, run `/rally-stop`.
 8. If the rally is over and you want a clean slate, run `/rally-stop reset:true`.
 
 ## Audio Behavior
 
-The bot uses synthesized PCM audio rather than external sound files.
+The bot now uses bundled spoken WAV countdown clips rather than synthesized prep and launch tones.
 
 Current behavior:
 
 - A continuous voice stream is maintained while a run is active
-- Prep cues are scheduled at T-3, T-2, and T-1 for each rally when those times exist
-- Launch cues use brighter slot-based frequencies mapped by impact position
-- The mixer allows overlapping tones so a later cue does not interrupt an earlier one
-- Each run uses one configurable sound profile across all cues
+- The bot chooses one bundled spoken countdown clip from `10..0`, `15..0`, `20..0`, `25..0`, `30..0`, `35..0`, or `40..0`
+- Spoken countdown start is rounded up to the nearest `5`, with a minimum of `10`
+- If the real launch spread exceeds `40`, chat still shows the real launch counts while voice caps at the `40..0` clip
+- Countdown clips are stored as WAV assets and converted to the PCM shape expected by the mixer at load time
 
-Available sound profiles:
+Generate or refresh the bundled countdown clips with:
 
-- `pulse`: the default high-contrast pulsed cue, built to cut through voice chat
-- `alarm`: a sharper sweeping alert tone for maximum urgency
-- `bell`: a chime-like tone with a longer decay that is easier to distinguish by ear
-
-Current slot-frequency palette:
-
-- Slot 1: `440 Hz`
-- Slot 2: `880 Hz`
-- Slot 3: `1200 Hz`
-- Slot 4: `1480 Hz`
-- Slot 5: `1760 Hz`
-- Slot 6: `1980 Hz`
-
-These values are currently hard-coded and tuned for clearer playback in Discord voice.
+```powershell
+npm run generate:countdown-clips
+```
 
 ## Session Model
 
@@ -329,8 +314,8 @@ Key modules:
 - `src/domain/buildRallyPlan.ts`: relative timing math and normalized schedule generation
 - `src/discord/commands`: slash command handlers
 - `src/sessions/guildSessionStore.ts`: in-memory per-guild state
-- `src/voice`: voice connection, PCM stream, tone generation, and mixing
-- `src/runtime/countdownRunner.ts`: schedules prep and launch cues against a master timer
+- `src/voice`: voice connection, PCM stream, countdown clip loading, tone generation, and mixing
+- `src/runtime/countdownRunner.ts`: schedules the chosen spoken countdown clip against the master timer
 
 ## Testing
 

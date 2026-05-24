@@ -4,8 +4,8 @@ import type { RallyPlan } from '../domain/rallyTypes.js';
 import { CountdownRunner } from '../runtime/countdownRunner.js';
 import { GuildSessionStore } from '../sessions/guildSessionStore.js';
 import { AudioMixer } from './audioMixer.js';
+import { CountdownClipLibrary } from './countdownClipLibrary.js';
 import { ContinuousPcmStream } from './continuousPcmStream.js';
-import { ToneGenerator } from './toneGenerator.js';
 
 type StopReason = 'completed' | 'cancelled' | 'reset';
 
@@ -37,7 +37,7 @@ function getStopMessage(reason: StopReason): string {
 
 export class VoiceManager {
   private readonly activeSessions = new Map<string, ActiveVoiceSession>();
-  private readonly toneGenerator = new ToneGenerator();
+  private readonly countdownClipLibrary = new CountdownClipLibrary();
 
   constructor(private readonly sessions: GuildSessionStore) {}
 
@@ -45,6 +45,8 @@ export class VoiceManager {
     if (this.activeSessions.has(guild.id)) {
       throw new Error('Voice session already active for this guild.');
     }
+
+    await this.countdownClipLibrary.preload();
 
     const connection = joinVoiceChannel({
       channelId: channel.id,
@@ -68,7 +70,7 @@ export class VoiceManager {
       inlineVolume: false,
     });
 
-    const runner = new CountdownRunner(plan, mixer, this.toneGenerator, () => {
+    const runner = new CountdownRunner(plan, mixer, this.countdownClipLibrary, () => {
       void this.stop(guild.id, { reason: 'completed' });
     });
 

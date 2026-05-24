@@ -10,7 +10,7 @@ Discord Rally Timer is a specialized Discord bot for coordinating tightly timed 
 Primary user experience:
 - A coordinator enters rally setup data with slash commands.
 - The bot computes a normalized launch schedule.
-- The bot joins a voice channel and plays audible prep and launch cues.
+- The bot posts each leader's launch count in chat and plays a bundled spoken countdown in voice.
 - The run can be stopped without losing the plan, or reset completely.
 
 This repository is the implementation of that bot in TypeScript on Node.js.
@@ -38,26 +38,26 @@ The bot is not yet optimized for:
 Implemented behavior:
 - `/rally-setup`
   - Parses comma-separated leaders, march times, and hit order.
-  - Supports configurable `anchor-overhead` in seconds.
-  - Supports configurable `sound-profile` with current values `pulse`, `alarm`, and `bell`.
+  - Replies with a short spoken-countdown preview and the verified impact order.
 - `/rally-start`
   - Requires a stored plan.
   - Requires the invoking user to be in a voice channel.
-  - Joins that voice channel and starts the master clock.
+  - Posts each leader's launch count in chat.
+  - Joins that voice channel and starts the spoken countdown.
 - `/rally-stop`
   - Stops the active run.
   - Optional `reset:true` clears the stored setup.
 - Per-guild in-memory session state.
 - Relative rally timing plan generation.
 - Continuous raw PCM voice playback through Discord.
-- Overlapping cue playback through an internal mixer.
+- Bundled WAV countdown clip playback through an internal mixer.
 - Completion and cleanup messaging in text channels.
 
 Current constraints:
 - One configured plan per guild.
 - One running voice session per guild.
 - State is lost when the process restarts.
-- Audio cues are synthesized in code, not played from external files.
+- Countdown audio is shipped as bundled WAV assets.
 
 ## Core Domain Model
 
@@ -68,6 +68,10 @@ Important terms:
 - `hitOrder`: desired landing order, starting at 1.
 - `landingOffsetSeconds`: relative landing gap from the first hit.
 - `launchOffsetSeconds`: `landingOffsetSeconds - marchSeconds`.
+- `openAtCount`: how many seconds earlier than the latest required launch a leader must open.
+- `rawCountdownStartCount`: the highest real launch count among the rallies.
+- `spokenCountdownStartCount`: the rounded spoken countdown start, minimum `10`.
+- `spokenCountdownClipStart`: the bundled clip actually used in voice, capped at `40`.
 - `anchorSeconds`: the normalized shared countdown anchor used to turn negative launch offsets into positive runtime positions.
 - `anchorOverheadSeconds`: extra configurable buffer added before the earliest required launch.
 - `launchAtSecondsFromStart`: when the bot should fire the launch cue after the voice runtime begins.
@@ -77,8 +81,8 @@ Normalization strategy:
 2. Compute each rally's required launch offset relative to impact order.
 3. Find the earliest required launch.
 4. Convert that earliest launch into a shared anchor.
-5. Add `anchorOverheadSeconds`.
-6. Schedule all rally cues relative to that anchor.
+5. Derive each rally's `openAtCount` from the latest required launch.
+6. Choose the spoken countdown clip by rounding up to the nearest `5`, with minimum `10` and cap `40`.
 
 This means the bot operates as a relative countdown engine, not as an absolute scheduler tied to a wall-clock time.
 
@@ -145,7 +149,7 @@ Files under `src/runtime/`
 
 Responsibilities:
 - Convert a rally plan into concrete prep and launch cue events.
-- Fire cues as the run progresses.
+- Fire the selected spoken countdown clip as the run progresses.
 
 Key file:
 - `src/runtime/countdownRunner.ts`
@@ -155,8 +159,9 @@ Files under `src/voice/`
 
 Responsibilities:
 - Connect to Discord voice.
-- Produce PCM cue samples.
-- Mix overlapping tones.
+- Load bundled WAV countdown clips.
+- Produce PCM cue samples when needed.
+- Mix active PCM clips.
 - Maintain a continuous stream for Discord playback.
 
 Key files:
@@ -176,9 +181,9 @@ High-level flow:
 6. The plan is stored in `GuildSessionStore` for that guild.
 7. A user runs `/rally-start` from a voice channel.
 8. `VoiceManager` joins voice, creates the audio player, mixer, stream, and runner.
-9. `CountdownRunner` schedules prep and launch cues against the shared start time.
+9. `CountdownRunner` schedules the selected spoken countdown clip against the shared start time.
 10. `ContinuousPcmStream` feeds PCM frames into Discord voice.
-11. `AudioMixer` overlays active tones into each frame.
+11. `AudioMixer` overlays the active countdown clip into each frame.
 12. On natural completion or manual stop, the voice session is cleaned up and session state is updated.
 
 ## Important Design Decisions
@@ -209,15 +214,15 @@ Reason:
 - Parsing and schedule math are easier to test.
 - Voice and Discord concerns can evolve independently.
 
-### Decision: Synthesized audio cues instead of asset files
+### Decision: Bundled WAV countdown clips instead of synthesized launch tones
 Reason:
-- Fast initial implementation.
-- No need to ship media files.
-- Easy to vary frequency and profile behavior in code.
+- The new operator flow is based on spoken countdowns, not tone patterns.
+- Bundled assets keep playback deterministic and offline.
+- The existing mixer and PCM stream can already schedule arbitrary clips.
 
 Tradeoff:
-- Synthesized cues do not provide polished media-grade sound quality.
-- If high-fidelity cue quality becomes a hard requirement, move to asset-based playback.
+- Countdown audio is limited to the shipped clip set.
+- If real launch counts exceed `40`, text and voice intentionally diverge because voice caps at `40..0`.
 
 ### Decision: Backpressure-driven PCM stream instead of timer-driven frame pushes
 Reason:
@@ -235,21 +240,18 @@ Reason:
 ## Current Audio Implementation
 
 Current audio behavior:
-- The bot synthesizes PCM tones in code.
-- Cue profiles are `pulse`, `alarm`, and `bell`.
-- Prep cues fire at T-3, T-2, and T-1 when those times exist.
-- Launch cues are mapped by slot index to different frequencies.
-- The mixer supports overlapping cues.
+- The bot loads bundled WAV countdown clips from `assets/countdowns/`.
+- Spoken countdown starts are rounded to `10`, `15`, `20`, `25`, `30`, `35`, or `40`.
+- The mixer schedules one selected countdown clip per run.
 - The stream now uses buffered backpressure rather than timer-driven pushes.
 
 Current quality expectations:
 - Audio should be clear enough for voice coordination.
 - Audio is not expected to sound like mastered media or premium prerecorded assets.
 
-If future work targets "YouTube-quality" or polished media-like sound, the recommended direction is:
-- Introduce real audio assets such as WAV or Opus cue files.
-- Replace or augment procedural synthesis with asset playback.
-- Preserve the existing scheduling model.
+If future work targets alternative voices or more polished media-like sound, the recommended direction is:
+- Swap the bundled WAV set for a better-recorded set.
+- Preserve the existing scheduling and PCM transport model.
 
 ## File-Level Ownership Guide
 
@@ -262,9 +264,10 @@ Use this guide when changing behavior:
 - `/rally-start` response behavior: `src/discord/commands/rallyStart.ts`
 - `/rally-stop` behavior: `src/discord/commands/rallyStop.ts`
 - Per-guild runtime state: `src/sessions/guildSessionStore.ts`
-- Cue scheduling over elapsed time: `src/runtime/countdownRunner.ts`
+- Countdown clip scheduling over elapsed time: `src/runtime/countdownRunner.ts`
 - Voice connection lifecycle: `src/voice/voiceManager.ts`
-- Tone synthesis: `src/voice/toneGenerator.ts`
+- Bundled clip loading: `src/voice/countdownClipLibrary.ts`
+- Tone synthesis fallback: `src/voice/toneGenerator.ts`
 - Mixing and limiting: `src/voice/audioMixer.ts`
 - PCM stream transport behavior: `src/voice/continuousPcmStream.ts`
 

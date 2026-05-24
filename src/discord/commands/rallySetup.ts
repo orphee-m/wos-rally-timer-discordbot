@@ -1,10 +1,16 @@
 import { EmbedBuilder, type ChatInputCommandInteraction } from 'discord.js';
 import { buildRallyPlan } from '../../domain/buildRallyPlan.js';
 import { parseRallySetup } from '../../domain/parseRallySetup.js';
-import { DEFAULT_ANCHOR_OVERHEAD_SECONDS, DEFAULT_SOUND_PROFILE } from '../../domain/rallyTypes.js';
-import type { SoundProfile } from '../../domain/rallyTypes.js';
 import { GuildSessionStore } from '../../sessions/guildSessionStore.js';
 import { formatDuration } from '../formatters.js';
+
+function getSpokenCountdownLine(rawCountdownStartCount: number, spokenCountdownStartCount: number): string {
+  if (rawCountdownStartCount === spokenCountdownStartCount) {
+    return `Spoken countdown starts at ${spokenCountdownStartCount}.`;
+  }
+
+  return `Spoken countdown starts at ${spokenCountdownStartCount} (real launch spread: ${rawCountdownStartCount}).`;
+}
 
 export async function handleRallySetup(
   interaction: ChatInputCommandInteraction,
@@ -13,14 +19,9 @@ export async function handleRallySetup(
   const leaders = interaction.options.getString('leaders', true);
   const times = interaction.options.getString('times', true);
   const order = interaction.options.getString('order', true);
-  const anchorOverheadSeconds = interaction.options.getInteger('anchor-overhead') ?? DEFAULT_ANCHOR_OVERHEAD_SECONDS;
-  const soundProfile = (interaction.options.getString('sound-profile') ?? DEFAULT_SOUND_PROFILE) as SoundProfile;
 
   try {
-    const parsed = parseRallySetup(leaders, times, order, {
-      anchorOverheadSeconds,
-      soundProfile,
-    });
+    const parsed = parseRallySetup(leaders, times, order);
     const plan = buildRallyPlan(parsed);
 
     sessions.configure(interaction.guildId!, plan);
@@ -33,9 +34,8 @@ export async function handleRallySetup(
       .setColor(0x2ecc71)
       .setTitle('RALLY SEQUENCE INITIALIZED & VERIFIED')
       .setDescription([
-        `Anchor overhead: ${plan.anchorOverheadSeconds}s`,
-        `Sound profile: ${plan.soundProfile}`,
-        `Earliest launch anchor: T-${plan.anchorSeconds}s`,
+        getSpokenCountdownLine(plan.rawCountdownStartCount, plan.spokenCountdownStartCount),
+        'Launch counts will be posted again when you use /rally-start.',
         '',
         'Target Impact Order Structure:',
         ...lines,

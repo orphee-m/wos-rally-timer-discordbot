@@ -22,12 +22,16 @@ export interface ResolvedRally {
   landingOffsetSeconds: number;
   launchOffsetSeconds: number;
   launchAtSecondsFromStart: number;
+  openAtCount: number;
   slotIndex: number;
 }
 
 export interface RallyPlan {
   anchorSeconds: number;
   anchorOverheadSeconds: number;
+  rawCountdownStartCount: number;
+  spokenCountdownStartCount: number;
+  spokenCountdownClipStart: number;
   soundProfile: SoundProfile;
   totalDurationSeconds: number;
   rallies: ResolvedRally[];

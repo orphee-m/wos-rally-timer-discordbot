@@ -7,6 +7,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsx watch src/index.ts",
+    "generate:countdown-clips": "powershell -ExecutionPolicy Bypass -File ./scripts/generate-countdown-clips.ps1",
     "start": "node dist/index.js",
     "test": "vitest run"
   },
