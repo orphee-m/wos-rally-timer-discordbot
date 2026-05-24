@@ -24,25 +24,25 @@ function clampSample(value: number): number {
 }
 
 function createPulseWave(time: number, frequency: number): number {
-  const gate = Math.sin(2 * Math.PI * 8 * time) > -0.2 ? 1 : 0.2;
+  const gate = 0.45 + ((Math.sin(2 * Math.PI * 8 * time) + 1) / 2) * 0.55;
   const base = Math.sin(2 * Math.PI * frequency * time);
-  const harmonic = Math.sin(2 * Math.PI * frequency * 2 * time) * 0.45;
+  const harmonic = Math.sin(2 * Math.PI * frequency * 2 * time) * 0.25;
   return (base + harmonic) * gate;
 }
 
 function createAlarmWave(time: number, frequency: number): number {
-  const sweep = 1 + 0.035 * Math.sin(2 * Math.PI * 5 * time);
+  const sweep = 1 + 0.02 * Math.sin(2 * Math.PI * 4 * time);
   const primary = Math.sin(2 * Math.PI * frequency * sweep * time);
-  const upper = Math.sin(2 * Math.PI * frequency * 1.5 * time) * 0.4;
-  const tremolo = 0.72 + 0.28 * Math.sin(2 * Math.PI * 6 * time);
+  const upper = Math.sin(2 * Math.PI * frequency * 1.5 * time) * 0.22;
+  const tremolo = 0.8 + 0.2 * Math.sin(2 * Math.PI * 5 * time);
   return (primary + upper) * tremolo;
 }
 
 function createBellWave(time: number, frequency: number, durationMs: number): number {
   const decay = Math.exp(-3.4 * time / Math.max(durationMs / 1000, 0.001));
   const primary = Math.sin(2 * Math.PI * frequency * time);
-  const second = Math.sin(2 * Math.PI * frequency * 2.42 * time) * 0.55;
-  const third = Math.sin(2 * Math.PI * frequency * 3.76 * time) * 0.3;
+  const second = Math.sin(2 * Math.PI * frequency * 2.42 * time) * 0.32;
+  const third = Math.sin(2 * Math.PI * frequency * 3.76 * time) * 0.16;
   return (primary + second + third) * decay;
 }
 

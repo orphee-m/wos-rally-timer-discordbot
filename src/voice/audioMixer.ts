@@ -6,6 +6,12 @@ interface ScheduledTone {
   samples: Int16Array;
 }
 
+function limitSample(sample: number): number {
+  const normalized = sample / 32768;
+  const limited = Math.tanh(normalized * 0.85);
+  return Math.round(limited * 32767);
+}
+
 export class AudioMixer {
   private readonly scheduled: ScheduledTone[] = [];
   private nextToneId = 1;
@@ -60,8 +66,7 @@ export class AudioMixer {
     const output = Buffer.alloc(BYTES_PER_FRAME);
 
     for (let index = 0; index < mixed.length; index += 1) {
-      const clipped = Math.max(-32768, Math.min(32767, mixed[index]));
-      output.writeInt16LE(clipped, index * 2);
+      output.writeInt16LE(limitSample(mixed[index]), index * 2);
     }
 
     return output;
