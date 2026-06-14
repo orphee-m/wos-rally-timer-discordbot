@@ -255,6 +255,9 @@ Current behavior:
 - Spoken countdown start is rounded up to the nearest `5`, with a minimum of `10`
 - If the real launch spread exceeds `40`, chat still shows the real launch counts while voice caps at the `40..0` clip
 - Countdown clips are stored as WAV assets and converted to the PCM shape expected by the mixer at load time
+- If exact `10..0`, `15..0`, `20..0`, or `25..0` assets are missing, the loader can derive them from any available `*30-to-0.wav` PCM asset
+- Countdown clip sources may be mono or stereo `16-bit` PCM WAV files; non-`48000 Hz` sources are resampled to `48000 Hz` when loaded
+- `35..0` and `40..0` still require their own assets if those countdown starts are needed
 
 Generate or refresh the bundled countdown clips with:
 

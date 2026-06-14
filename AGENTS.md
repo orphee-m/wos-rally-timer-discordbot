@@ -247,6 +247,8 @@ Current audio behavior:
 - Spoken countdown starts are rounded to `10`, `15`, `20`, `25`, `30`, `35`, or `40`.
 - The mixer schedules one selected countdown clip per run.
 - The stream now uses buffered backpressure rather than timer-driven pushes.
+- Shorter `10..0` through `25..0` clips may be derived at load time from an available `30-to-0` PCM WAV asset.
+- Countdown clip sources may be mono or stereo `16-bit` PCM WAV files and are resampled to `48 kHz` during load when needed.
 
 Current quality expectations:
 - Audio should be clear enough for voice coordination.
