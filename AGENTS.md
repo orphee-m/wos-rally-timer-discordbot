@@ -5,7 +5,7 @@
 Project name: Discord Rally Timer
 
 Purpose:
-Discord Rally Timer is a specialized Discord bot for coordinating tightly timed rally launches in Whiteout Survival. Its job is to convert a set of rally leaders, in-game march durations, and intended hit order into a single shared countdown that tells coordinators when each rally should be launched so impacts land one second apart.
+Discord Rally Timer is a specialized Discord bot for coordinating tightly timed rally launches in Whiteout Survival. Its job is to convert a set of rally leaders, in-game march durations, intended hit order, and configured hit spacing into a single shared countdown that tells coordinators when each rally should be launched.
 
 Primary user experience:
 - A coordinator enters rally setup data with slash commands.
@@ -38,6 +38,7 @@ The bot is not yet optimized for:
 Implemented behavior:
 - `/rally-setup`
   - Parses comma-separated leaders, march times, and hit order.
+  - Supports configurable `seconds-diff`, default `1`, including `0` for same-second impacts.
   - Replies with a short spoken-countdown preview and the verified impact order.
 - `/rally-start`
   - Requires a stored plan.
@@ -66,6 +67,7 @@ The central concept is a rally plan derived from user input.
 Important terms:
 - `marchSeconds`: in-game march duration for a rally.
 - `hitOrder`: desired landing order, starting at 1.
+- `secondsDiff`: configured seconds between each hit order; `0` means simultaneous impacts.
 - `landingOffsetSeconds`: relative landing gap from the first hit.
 - `launchOffsetSeconds`: `landingOffsetSeconds - marchSeconds`.
 - `openAtCount`: how many seconds earlier than the latest required launch a leader must open.
@@ -79,10 +81,11 @@ Important terms:
 Normalization strategy:
 1. Parse all rallies.
 2. Compute each rally's required launch offset relative to impact order.
-3. Find the earliest required launch.
-4. Convert that earliest launch into a shared anchor.
-5. Derive each rally's `openAtCount` from the latest required launch.
-6. Choose the spoken countdown clip by rounding up to the nearest `5`, with minimum `10` and cap `40`.
+3. Apply `secondsDiff` to determine the gap between successive impacts.
+4. Find the earliest required launch.
+5. Convert that earliest launch into a shared anchor.
+6. Derive each rally's `openAtCount` from the latest required launch.
+7. Choose the spoken countdown clip by rounding up to the nearest `5`, with minimum `10` and cap `40`.
 
 This means the bot operates as a relative countdown engine, not as an absolute scheduler tied to a wall-clock time.
 

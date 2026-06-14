@@ -1,5 +1,6 @@
 import { REST, Routes, SlashCommandBuilder } from 'discord.js';
 import type { Env } from '../config/env.js';
+import { DEFAULT_SECONDS_DIFF } from '../domain/rallyTypes.js';
 
 export function buildCommands() {
   return [
@@ -8,7 +9,12 @@ export function buildCommands() {
       .setDescription('Configure the rally landing sequence and march times.')
       .addStringOption((option) => option.setName('leaders').setDescription('Comma-separated leaders').setRequired(true))
       .addStringOption((option) => option.setName('times').setDescription('Comma-separated MM:SS march times').setRequired(true))
-      .addStringOption((option) => option.setName('order').setDescription('Comma-separated impact order sequence').setRequired(true)),
+      .addStringOption((option) => option.setName('order').setDescription('Comma-separated impact order sequence').setRequired(true))
+      .addIntegerOption((option) => option
+        .setName('seconds-diff')
+        .setDescription(`Seconds between each hit order. Default: ${DEFAULT_SECONDS_DIFF}. Use 0 for same-second impacts.`)
+        .setMinValue(0)
+        .setMaxValue(60)),
     new SlashCommandBuilder()
       .setName('rally-start')
       .setDescription('Join your voice channel, post launch counts, and start the spoken countdown.'),

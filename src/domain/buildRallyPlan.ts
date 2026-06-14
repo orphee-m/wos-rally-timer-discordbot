@@ -6,7 +6,7 @@ function roundUpToNearestFive(value: number): number {
 
 export function buildRallyPlan(input: ParsedRallySetup): RallyPlan {
   const resolved = input.rallies.map<ResolvedRally>((rally) => {
-    const landingOffsetSeconds = rally.hitOrder - 1;
+    const landingOffsetSeconds = (rally.hitOrder - 1) * input.secondsDiff;
     const launchOffsetSeconds = landingOffsetSeconds - rally.marchSeconds;
 
     return {

@@ -1,5 +1,6 @@
 import {
   DEFAULT_ANCHOR_OVERHEAD_SECONDS,
+  DEFAULT_SECONDS_DIFF,
   DEFAULT_SOUND_PROFILE,
 } from './rallyTypes.js';
 import type { ParsedRallySetup, RallyInput, SoundProfile } from './rallyTypes.js';
@@ -85,12 +86,19 @@ function validateAnchorOverhead(anchorOverheadSeconds: number): void {
   }
 }
 
+function validateSecondsDiff(secondsDiff: number): void {
+  if (!Number.isInteger(secondsDiff) || secondsDiff < 0) {
+    throw new Error('seconds diff must be a whole number of seconds greater than or equal to 0.');
+  }
+}
+
 export function parseRallySetup(
   leadersInput: string,
   timesInput: string,
   orderInput: string,
   options?: {
     anchorOverheadSeconds?: number;
+    secondsDiff?: number;
     soundProfile?: SoundProfile;
   },
 ): ParsedRallySetup {
@@ -98,11 +106,13 @@ export function parseRallySetup(
   const times = parseTimes(timesInput);
   const order = parseOrder(orderInput);
   const anchorOverheadSeconds = options?.anchorOverheadSeconds ?? DEFAULT_ANCHOR_OVERHEAD_SECONDS;
+  const secondsDiff = options?.secondsDiff ?? DEFAULT_SECONDS_DIFF;
   const soundProfile = options?.soundProfile ?? DEFAULT_SOUND_PROFILE;
 
   validateLengths(leaders, times, order);
   validateOrder(order);
   validateAnchorOverhead(anchorOverheadSeconds);
+  validateSecondsDiff(secondsDiff);
 
   const rallies: RallyInput[] = leaders.map((leader, index) => ({
     leader,
@@ -113,6 +123,7 @@ export function parseRallySetup(
   return {
     rallies,
     anchorOverheadSeconds,
+    secondsDiff,
     soundProfile,
   };
 }

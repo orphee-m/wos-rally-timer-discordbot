@@ -1,6 +1,7 @@
 import { EmbedBuilder, type ChatInputCommandInteraction } from 'discord.js';
 import { buildRallyPlan } from '../../domain/buildRallyPlan.js';
 import { parseRallySetup } from '../../domain/parseRallySetup.js';
+import { DEFAULT_SECONDS_DIFF } from '../../domain/rallyTypes.js';
 import { GuildSessionStore } from '../../sessions/guildSessionStore.js';
 import { formatDuration, formatLaunchInstructions } from '../formatters.js';
 
@@ -11,9 +12,10 @@ export async function handleRallySetup(
   const leaders = interaction.options.getString('leaders', true);
   const times = interaction.options.getString('times', true);
   const order = interaction.options.getString('order', true);
+  const secondsDiff = interaction.options.getInteger('seconds-diff') ?? DEFAULT_SECONDS_DIFF;
 
   try {
-    const parsed = parseRallySetup(leaders, times, order);
+    const parsed = parseRallySetup(leaders, times, order, { secondsDiff });
     const plan = buildRallyPlan(parsed);
 
     sessions.configure(interaction.guildId!, plan);
@@ -27,6 +29,8 @@ export async function handleRallySetup(
       .setTitle('RALLY SEQUENCE INITIALIZED & VERIFIED')
       .setDescription([
         formatLaunchInstructions(plan),
+        '',
+        `Hit spacing: ${secondsDiff}s`,
         '',
         'Launch counts will be posted again when you use /rally-start.',
         '',

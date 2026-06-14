@@ -45,6 +45,21 @@ describe('buildRallyPlan', () => {
     expect(landings).toEqual([0, 1, 2]);
   });
 
+  it('supports same-second impacts when seconds diff is 0', () => {
+    const parsed = parseRallySetup('PlayerA, PlayerB', '00:33, 00:35', '1, 2', {
+      secondsDiff: 0,
+    });
+    const plan = buildRallyPlan(parsed);
+
+    expect(plan.rallies.map((rally) => rally.landingOffsetSeconds)).toEqual([0, 0]);
+    expect(plan.rallies.map((rally) => ({ leader: rally.leader, openAtCount: rally.openAtCount }))).toEqual([
+      { leader: 'PlayerA', openAtCount: 0 },
+      { leader: 'PlayerB', openAtCount: 2 },
+    ]);
+    expect(plan.rawCountdownStartCount).toBe(2);
+    expect(plan.spokenCountdownStartCount).toBe(10);
+  });
+
   it('uses a minimum spoken countdown start of 10 when the real spread is smaller', () => {
     const parsed = parseRallySetup('PlayerA, PlayerB', '00:33, 00:35', '1, 2');
     const plan = buildRallyPlan(parsed);

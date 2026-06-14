@@ -1,6 +1,6 @@
 # Discord Rally Timer
 
-Discord Rally Timer is a specialized Discord bot for coordinating tightly timed Whiteout Survival rally launches. It is built around a relative countdown model: you enter each leader's in-game march duration and desired hit order, and the bot computes when each leader must launch so impacts land one second apart.
+Discord Rally Timer is a specialized Discord bot for coordinating tightly timed Whiteout Survival rally launches. It is built around a relative countdown model: you enter each leader's in-game march duration, desired hit order, and optional hit spacing, and the bot computes when each leader must launch.
 
 The current implementation is a TypeScript Discord bot using `discord.js` and `@discordjs/voice`. It supports slash-command setup, per-leader launch-count messaging, bundled spoken countdown playback in voice, continuous audio streaming, and stop/reset controls.
 
@@ -146,6 +146,7 @@ Arguments:
 - `leaders`: comma-separated labels for each rally leader
 - `times`: comma-separated march durations in strict `MM:SS` format
 - `order`: comma-separated integer sequence that defines hit order
+- `seconds-diff`: optional number of seconds between each impact order, defaults to `1`; use `0` for same-second impacts
 Example:
 
 ```text
@@ -153,6 +154,7 @@ Example:
 leaders: @Vader, @Yoda, @Luke
 times: 02:15, 02:00, 01:50
 order: 1, 3, 2
+seconds-diff: 1
 ```
 
 How to interpret `order`:
@@ -162,6 +164,7 @@ How to interpret `order`:
 - The first number in `order` is `1`, so Vader is the first impact
 - Yoda has order `3`, so Yoda is the third impact
 - Luke has order `2`, so Luke is the second impact
+- `seconds-diff` controls how many seconds apart those impacts should be; `0` means they all land together
 
 Validation rules:
 

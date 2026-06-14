@@ -7,11 +7,13 @@ export interface RallyInput {
 export const SOUND_PROFILES = ['pulse', 'alarm', 'bell'] as const;
 export type SoundProfile = typeof SOUND_PROFILES[number];
 export const DEFAULT_ANCHOR_OVERHEAD_SECONDS = 10;
+export const DEFAULT_SECONDS_DIFF = 1;
 export const DEFAULT_SOUND_PROFILE: SoundProfile = 'pulse';
 
 export interface ParsedRallySetup {
   rallies: RallyInput[];
   anchorOverheadSeconds: number;
+  secondsDiff: number;
   soundProfile: SoundProfile;
 }
 
